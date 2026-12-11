@@ -54,11 +54,12 @@ const Folder = ({ projectId, tree, reloadTree, node, openFile }) => {
     // Create a new file
     const handleCreateFile = async () => {
         if (!fileName.trim()) return;
-
+const lang = fileName.split(".").pop() // finename se split ho ker dot k badd jo bhe js ya py ayega oo lang mai save hoga or us lang ko hum language mai daal denge
         await createFile({
             projectId,
             name: fileName.trim(),
             parentId: node._id,
+            language : lang
         });
 
         setFileName("");

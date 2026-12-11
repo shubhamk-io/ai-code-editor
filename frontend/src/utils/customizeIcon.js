@@ -76,6 +76,46 @@ export const getFileIcon = (name = "") => {
     return extensionMap[ext] || { icon: File, color: "text-zinc-400" };
 };
 
+// Returns Monaco editor language string from filename
+// Uses the same extension list as getFileIcon above
+export const getLanguage = (name = "") => {
+    const lower = name.toLowerCase();
+    const ext = lower.includes(".") ? lower.split(".").pop() : "";
+
+    const knownFileMap = {
+        "package.json":      "json",
+        "package-lock.json": "json",
+        ".env":              "plaintext",
+        ".env.local":        "plaintext",
+        ".gitignore":        "plaintext",
+        "dockerfile":        "dockerfile",
+        "readme.md":         "markdown",
+    };
+    if (knownFileMap[lower]) return knownFileMap[lower];
+
+    const extMap = {
+        js:   "javascript",
+        jsx:  "javascript",
+        ts:   "typescript",
+        tsx:  "typescript",
+        mjs:  "javascript",
+        html: "html",
+        htm:  "html",
+        css:  "css",
+        scss: "scss",
+        sass: "scss",
+        less: "less",
+        json: "json",
+        xml:  "xml",
+        yaml: "yaml",
+        yml:  "yaml",
+        toml: "ini",
+        md:   "markdown",
+        txt:  "plaintext",
+    };
+    return extMap[ext] || "plaintext";
+};
+
 export const getFolderColor = (name = "") => {
     const key = name.toLowerCase();
 

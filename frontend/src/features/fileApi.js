@@ -33,7 +33,7 @@ export const createFile = async ({
   name,
   parentId,
   content = "",
-  language = "plainText",
+  language = "plaintext",
 }) => {
   try {
     const { data } = await axios.post("/api/file/create-File", {
