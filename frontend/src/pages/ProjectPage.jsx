@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import TopBar from '../components/TopBar'
 import ActivityBar from '../components/ActivityBar'
 import { AnimatePresence, motion } from 'motion/react'
@@ -10,7 +11,7 @@ import { getSingleProject } from '../features/project.js'
 import { useDispatch } from 'react-redux'
 import { setCurrentProject } from '../redux/projectSlice.js'
 import { getTree, createRootFolder } from '../features/fileApi.js'
-import { Code2, Eye, Maximize2, Minimize2 } from 'lucide-react'
+import { Code2, Eye, Minimize2 } from 'lucide-react'
 
 const ProjectPage = () => {
   const { id } = useParams()
@@ -61,9 +62,28 @@ const ProjectPage = () => {
     }
   }, [id])
 
+  useEffect(() => {
+    if (showPreview && id) {
+      loadTree()
+    }
+  }, [showPreview, id])
+
+  useEffect(() => {
+    if (!isPreviewFullScreen) return
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setIsPreviewFullScreen(false)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isPreviewFullScreen])
+
   return (
     <div className='relative flex h-screen flex-col overflow-hidden bg-[#0a0a0c]'>
-      <TopBar setShowPreview={setShowPreview} showPreview={showPreview} />
+      <TopBar
+        setShowPreview={setShowPreview}
+        isPreviewFullScreen={isPreviewFullScreen}
+        setIsPreviewFullScreen={setIsPreviewFullScreen}
+      />
 
       <div className='flex flex-1 overflow-hidden'>
 
@@ -93,25 +113,8 @@ const ProjectPage = () => {
         {/* Main Editor + Preview area */}
         <div className={`${mobilePanel === 'editor' ? 'flex' : 'hidden'} relative flex flex-1 flex-col overflow-hidden border-x border-white/[0.05] md:flex`}>
 
-          {/* Top-right Controls: Editor/Preview toggle + Fullscreen */}
+          {/* Top-right Controls: Editor/Preview toggle */}
           <div className='pointer-events-none absolute right-2 top-2 z-40 flex items-center gap-1.5 sm:right-4 sm:top-3 sm:gap-2'>
-
-            {/* Maximize / Minimize only when preview is visible */}
-            <AnimatePresence>
-              {showPreview && (
-                <motion.button
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  type='button'
-                  onClick={() => setIsPreviewFullScreen((v) => !v)}
-                  title={isPreviewFullScreen ? 'Exit fullscreen' : 'Fullscreen preview'}
-                  className='pointer-events-auto flex items-center justify-center rounded-lg border border-white/10 bg-[#111113]/95 p-1.5 text-zinc-400 shadow-lg shadow-black/40 backdrop-blur hover:text-white cursor-pointer sm:p-2'
-                >
-                  {isPreviewFullScreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-                </motion.button>
-              )}
-            </AnimatePresence>
 
             {/* Editor / Preview toggle pill */}
             <div className='pointer-events-auto flex items-center rounded-lg border border-white/10 bg-[#111113]/95 p-0.5 shadow-lg shadow-black/40 backdrop-blur'>
@@ -134,17 +137,48 @@ const ProjectPage = () => {
             </div>
           </div>
 
-          {/* Editor OR Preview — rendered here in the main area */}
-          {showPreview ? (
-            <Preview tree={tree} />
-          ) : (
-            <Editor
-              activeTab={activeTab}
-              openTab={openTab}
-              setOpenTab={setOpenTab}
-              setActiveTab={setActiveTab}
-            />
+          {openTab.length > 0 && ( /// opern tab ke length age 0 se jyada haoto ye editor who kero 
+            <>
+              {/* Editor OR Preview — rendered here in the main area */}
+              {showPreview && !isPreviewFullScreen ? (
+                <Preview tree={tree} openTab={openTab} />
+              ) : !showPreview ? (
+                <Editor
+                  activeTab={activeTab}
+                  openTab={openTab}
+                  setOpenTab={setOpenTab}
+                  setActiveTab={setActiveTab}
+                  reloadTree={loadTree}
+                />
+              ) : null}
+            </>
           )}
+
+          {typeof document !== 'undefined' &&
+            createPortal(
+              <AnimatePresence>
+                {showPreview && isPreviewFullScreen && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.15, ease: 'easeOut' }}
+                    className='fixed inset-0 z-[9999] flex h-screen w-screen flex-col bg-white'
+                  >
+                    <button
+                      type='button'
+                      onClick={() => setIsPreviewFullScreen(false)}
+                      title='Exit fullscreen (Esc)'
+                      className='absolute right-3 top-1.5 z-50 flex items-center justify-center rounded-lg border border-white/10 bg-[#111113]/95 p-1.5 text-zinc-400 shadow-lg shadow-black/40 backdrop-blur hover:text-white cursor-pointer'
+                    >
+                      <Minimize2 size={16} />
+                    </button>
+                    <Preview tree={tree} openTab={openTab} />
+                  </motion.div>
+                )}
+              </AnimatePresence>,
+              document.body
+            )}
 
         </div>
       </div>

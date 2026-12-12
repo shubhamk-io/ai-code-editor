@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react'
 
-const Preview = ({ tree }) => {
+const Preview = ({ tree, openTab = [] }) => {
 
 
   const srcDoc = useMemo(() => {
@@ -8,12 +8,16 @@ const Preview = ({ tree }) => {
     let css = ""
     let js = ""
 
+    const tabContentMap = new Map(openTab.map((tab) => [tab._id, tab.content]))
+
     const walk = (items = []) => {
       for (const item of items) {// item name hai or // items k under sara sb kuch hai
         if (item.type == "file") {
-          if (item.name == "index.html") html = item.content || ""
-          if (item.name.endsWith(".css")) css = item.content || ""
-          if (item.name.endsWith(".js")) js = item.content || ""
+          const content = tabContentMap.has(item._id) ? (tabContentMap.get(item._id) || "") : (item.content || "")
+          const name = item.name?.toLowerCase() || ""
+          if (name == "index.html") html = content
+          if (name.endsWith(".css")) css = content
+          if (name.endsWith(".js")) js = content
         }
         if (item.children?.length) walk(item.children)
       }
@@ -70,11 +74,43 @@ const Preview = ({ tree }) => {
 
 
 
-  }, [tree])
+    if (css) {
+      html = html.includes("</head>") ? html.replace("</head>", `<style>${css}</style></head>`) : `<style>${css}</style>${html}`
+    }
+
+    if (js) {
+      const script = `<script>\n${js}\n</script>`;
+      html = html.includes("</body>") ? html.replace("</body>", `${script}</body>`) : html + script;
+    }
+
+    return html
+
+
+
+  }, [tree, openTab])
 
 
   return (
-    <div>Preview</div>
+    <div className='flex h-full w-full flex-col bg-white'>
+
+      <div className='flex h-10 shrink-0 items-center justify-between bg-[#111113] px-4'>
+
+        <div className='flex items-center gap-2'>
+          <div className='h-2 w-2 rounded-full bg-emerald-400' />
+          <span className='text-xs text-zinc-300'>Preview</span>
+        </div>
+      </div>
+
+      <div className='min-h-0 flex-1 bg-white'>
+        <iframe
+          title='project preview'
+          srcDoc={srcDoc}
+          sandbox='allow-scripts allow-forms allow-modals'
+          className='h-full w-full border-0'
+        />
+      </div>
+
+    </div>
   )
 }
 

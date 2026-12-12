@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react'
 import { BrowserRouter, Route, Routes,Navigate } from "react-router-dom"
 import Dashboard from './pages/Dashboard'
-import ProjectPage from './pages/projectPage'
+import ProjectPage from './pages/ProjectPage'
 import { me } from './features/me'
 import { useDispatch } from 'react-redux'
 import { setUserData } from './redux/userSlice'
