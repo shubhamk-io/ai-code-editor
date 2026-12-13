@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import React, { useEffect, useState } from "react";
 import { getFileIcon, getLanguage } from "../utils/customizeIcon";
-import { Check, Loader2, Save, X } from "lucide-react";
+import { Check, Circle, Loader2, Save, X } from "lucide-react";
 import { getFile, updateFlile } from "../features/fileApi";
 import MonacoEditor from "@monaco-editor/react";
 
@@ -24,9 +24,24 @@ const Editor = ({ activeTab, openTab, setOpenTab, setActiveTab }) => {
 
 
     useEffect(() => {
-      setCode(activeTab?.content)
+        setCode(activeTab?.content)
     }, [activeTab])
-    
+
+
+    if (!activeTab) {
+        return (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-[#0a0a0c] text-zinc-500">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.02]">
+                    <Circle size={22} className="text-zinc-700" />
+                </div>
+
+                <div className="flex flex-col items-center gap-1">
+                    <span className="text-sm font-medium text-zinc-400">No File Open</span>
+                    <span className="text-xs text-zinc-600">Select a file from explorer to start editing</span>
+                </div>
+            </div>
+        );
+    }
 
     // Save file
     const save = async () => {
@@ -74,11 +89,10 @@ const Editor = ({ activeTab, openTab, setOpenTab, setActiveTab }) => {
                                 exit={{ opacity: 0, width: 0 }}
                                 transition={{ duration: 0.15 }}
                                 onClick={() => setActiveTab(tab)}
-                                className={`group relative flex h-full cursor-pointer items-center gap-2 whitespace-nowrap border-r border-white/[0.05] px-3.5 transition-colors ${
-                                    active
+                                className={`group relative flex h-full cursor-pointer items-center gap-2 whitespace-nowrap border-r border-white/[0.05] px-3.5 transition-colors ${active
                                         ? "bg-[#0a0a0c] text-white"
                                         : "text-zinc-500 hover:bg-white/[0.02] hover:text-zinc-300"
-                                }`}
+                                    }`}
                             >
                                 <Icon size={14} className={color} />
                                 <span className="text-[12px]">{tab?.name}</span>

@@ -12,6 +12,7 @@ import { useDispatch } from 'react-redux'
 import { setCurrentProject } from '../redux/projectSlice.js'
 import { getTree, createRootFolder } from '../features/fileApi.js'
 import { Code2, Eye, Minimize2 } from 'lucide-react'
+import BottomPanel from '../components/BottomPanel.jsx'
 
 const ProjectPage = () => {
   const { id } = useParams()
@@ -19,13 +20,13 @@ const ProjectPage = () => {
 
   const [showExplorer, setShowExplorer] = useState(true)
   const [showBot, setShowBot] = useState(false)
-  const [showTerminal, setShowTerminal] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
   const [mobilePanel, setMobilePanel] = useState('explorer')
   const [isPreviewFullScreen, setIsPreviewFullScreen] = useState(false)
   const [openTab, setOpenTab] = useState([])
   const [activeTab, setActiveTab] = useState(null)
   const [tree, setTree] = useState([])
+  const [showBottomPanel, setShowBottomPanel] = useState(false)
 
   // Open a file: add to tabs if not already open, set as active
   const openFile = (node) => {
@@ -92,7 +93,7 @@ const ProjectPage = () => {
           <ActivityBar
             showExplorer={showExplorer} setShowExplorer={setShowExplorer}
             showBot={showBot} setShowBot={setShowBot}
-            showTerminal={showTerminal} setShowTerminal={setShowTerminal}
+            showTerminal={showBottomPanel} setShowTerminal={setShowBottomPanel}
           />
         </div>
 
@@ -137,22 +138,20 @@ const ProjectPage = () => {
             </div>
           </div>
 
-          {openTab.length > 0 && ( /// opern tab ke length age 0 se jyada haoto ye editor who kero 
-            <>
-              {/* Editor OR Preview — rendered here in the main area */}
-              {showPreview && !isPreviewFullScreen ? (
-                <Preview tree={tree} openTab={openTab} />
-              ) : !showPreview ? (
-                <Editor
-                  activeTab={activeTab}
-                  openTab={openTab}
-                  setOpenTab={setOpenTab}
-                  setActiveTab={setActiveTab}
-                  reloadTree={loadTree}
-                />
-              ) : null}
-            </>
-          )}
+          <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+            {/* Editor OR Preview — rendered here in the main area */}
+            {showPreview && !isPreviewFullScreen ? (
+              <Preview tree={tree} openTab={openTab} />
+            ) : !showPreview ? (
+              <Editor
+                activeTab={activeTab}
+                openTab={openTab}
+                setOpenTab={setOpenTab}
+                setActiveTab={setActiveTab}
+                reloadTree={loadTree}
+              />
+            ) : null}
+          </div>
 
           {typeof document !== 'undefined' &&
             createPortal(
@@ -179,6 +178,15 @@ const ProjectPage = () => {
               </AnimatePresence>,
               document.body
             )}
+
+          <AnimatePresence>
+            {showBottomPanel && (
+              <BottomPanel
+                projectId={id}
+                onClose={() => setShowBottomPanel(false)}
+              />
+            )}
+          </AnimatePresence>
 
         </div>
       </div>

@@ -3,19 +3,27 @@ import { motion } from "motion/react"
 import { FiRefreshCcw } from 'react-icons/fi'
 import { FolderTree } from 'lucide-react'
 import Folder from '../components/Folder'
+import { useSidebarAdjustable } from '../hooks/useSidebarAdjustable'
 
-const Explorer = ({ projectId, tree, reloadTree,openFile }) => {
+const Explorer = ({ projectId, tree, reloadTree, openFile }) => {
+  const { sidebarWidth, isDesktop, isResizing, handleResizeStart } = useSidebarAdjustable()
+
+
   return (
     <motion.div
       initial={{ opacity: 0, x: -16, width: 0 }}
-      animate={{ opacity: 1, x: 0, width: 288 }}
+      animate={{ opacity: 1, x: 0, width: sidebarWidth }}
       exit={{ opacity: 0, x: -16, width: 0 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
-      className='flex flex-col overflow-hidden border-r border-white/10 bg-[#0e0e11] backdrop-blur-xl'
+      transition={
+        isResizing
+          ? { duration: 0 }
+          : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+      }
+      className='relative flex flex-col overflow-hidden border-r border-white/10 bg-[#0e0e11] backdrop-blur-xl'
     >
 
       {/* Explorer Header */}
-      <div className='flex h-10 w-72 shrink-0 items-center justify-between border-b border-white/[0.06] px-3'>
+      <div className='flex h-10 w-full shrink-0 items-center justify-between border-b border-white/[0.06] px-3'>
 
         <span className='text-[11px] font-semibold tracking-wider text-zinc-500'>
           EXPLORER
@@ -35,7 +43,7 @@ const Explorer = ({ projectId, tree, reloadTree,openFile }) => {
       </div>
 
       {/* Explorer Content */}
-      <div className='w-72 flex-1 overflow-y-auto px-1 py-2
+      <div className='w-full flex-1 overflow-y-auto px-1 py-2
         [&::-webkit-scrollbar]:w-1.5
         [&::-webkit-scrollbar-track]:bg-transparent
         [&::-webkit-scrollbar-thumb]:rounded-full
@@ -85,6 +93,18 @@ const Explorer = ({ projectId, tree, reloadTree,openFile }) => {
         )}  
 
       </div>
+
+      {/* Right resize handle (desktop) */}
+      {isDesktop && (
+        <div
+          onPointerDown={handleResizeStart}
+          className={`absolute right-0 top-0 bottom-0 z-20 w-1.5 cursor-col-resize touch-none transition-colors duration-200 ${
+            isResizing ? 'bg-sky-500/80' : 'hover:bg-sky-500/60'
+          }`}
+        />
+      )}
+
+      {isResizing && <div className='fixed inset-0 z-50 cursor-col-resize' />}
 
     </motion.div>
   )
