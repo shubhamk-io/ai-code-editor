@@ -75,7 +75,7 @@ const Editor = ({ activeTab, openTab, setOpenTab, setActiveTab }) => {
         <div className="flex flex-1 flex-col bg-[#0a0a0c]">
 
             {/* Tabs Bar */}
-            <div className="flex h-10 shrink-0 items-center overflow-x-auto border-b border-white/[0.06] bg-[#111113]/90">
+            <div className="flex h-10 shrink-0 items-center overflow-x-auto border-b border-white/[0.06] bg-[#111113]/90 pr-24 sm:pr-44">
                 <AnimatePresence initial={false}>
                     {openTab.map((tab) => {
                         const active = activeTab?._id === tab?._id;
@@ -99,6 +99,7 @@ const Editor = ({ activeTab, openTab, setOpenTab, setActiveTab }) => {
 
                                 {/* Close tab */}
                                 <button
+                                    type="button"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         setOpenTab((prev) => prev.filter((t) => t._id !== tab._id));
@@ -107,7 +108,11 @@ const Editor = ({ activeTab, openTab, setOpenTab, setActiveTab }) => {
                                             setActiveTab(remaining[remaining.length - 1] || null);
                                         }
                                     }}
-                                    className="ml-1 rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-white/10"
+                                    className={`ml-1 rounded p-0.5 transition-opacity hover:bg-white/10 cursor-pointer ${
+                                        active
+                                            ? "opacity-100"
+                                            : "opacity-70 sm:opacity-0 sm:group-hover:opacity-100"
+                                    }`}
                                 >
                                     <X size={11} />
                                 </button>

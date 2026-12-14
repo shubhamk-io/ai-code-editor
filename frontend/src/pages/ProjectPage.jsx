@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import TopBar from '../components/TopBar'
 import ActivityBar from '../components/ActivityBar'
@@ -11,15 +11,15 @@ import { getSingleProject } from '../features/project.js'
 import { useDispatch } from 'react-redux'
 import { setCurrentProject } from '../redux/projectSlice.js'
 import { getTree, createRootFolder } from '../features/fileApi.js'
-import { Code2, Eye, Minimize2 } from 'lucide-react'
+import { Bot, Code2, Eye, Files, Minimize2, TerminalSquare } from 'lucide-react'
 import BottomPanel from '../components/BottomPanel.jsx'
+import Aichat from '../components/Aichat.jsx'
 
 const ProjectPage = () => {
   const { id } = useParams()
   const dispatch = useDispatch()
 
   const [showExplorer, setShowExplorer] = useState(true)
-  const [showBot, setShowBot] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
   const [mobilePanel, setMobilePanel] = useState('explorer')
   const [isPreviewFullScreen, setIsPreviewFullScreen] = useState(false)
@@ -27,17 +27,21 @@ const ProjectPage = () => {
   const [activeTab, setActiveTab] = useState(null)
   const [tree, setTree] = useState([])
   const [showBottomPanel, setShowBottomPanel] = useState(false)
+  const [showAiChat, setshowAiChat] = useState(false)
+  const restoredProjectRef = useRef(null)
 
   // Open a file: add to tabs if not already open, set as active
   const openFile = (node) => {
     if (!node || node.type === 'folder') return
-    setOpenTab((prev) => {
-      const alreadyOpen = prev.find((t) => t._id === node._id)
-      if (alreadyOpen) return prev
-      return [...prev, node]
-    })
-    setActiveTab(node)
+    const alreadyOpen = openTab.find((t) => t._id === node._id)
+    if (alreadyOpen) {
+      setActiveTab(alreadyOpen)
+    } else {
+      setOpenTab((prev) => [...prev, node])
+      setActiveTab(node)
+    }
     setShowPreview(false)
+    setMobilePanel('editor')
   }
 
   const loadTree = async () => {
@@ -48,7 +52,40 @@ const ProjectPage = () => {
       await createRootFolder({ projectId: id, projectName: name })
       data = await getTree({ projectId: id })
     }
-    setTree(data || [])
+    const nextTree = data || []
+    setTree(nextTree)
+
+    // Restore previously open tabs for this project once per project load
+    if (id && restoredProjectRef.current !== id) {
+      restoredProjectRef.current = id
+      try {
+        const fileMap = new Map()
+        const walk = (items = []) => {
+          for (const item of items) {
+            if (item.type === 'file') fileMap.set(item._id, item)
+            if (item.children?.length) walk(item.children)
+          }
+        }
+        walk(nextTree)
+
+        const savedIds = JSON.parse(localStorage.getItem(`openTabs_${id}`) || '[]')
+        const restoredTabs = Array.isArray(savedIds)
+          ? savedIds.map((fileId) => fileMap.get(fileId)).filter(Boolean)
+          : []
+        const savedActiveId = localStorage.getItem(`activeTab_${id}`)
+        const restoredActive =
+          restoredTabs.find((t) => t._id === savedActiveId) ||
+          restoredTabs[restoredTabs.length - 1] ||
+          null
+
+        if (restoredTabs.length > 0) {
+          setOpenTab(restoredTabs)
+          setActiveTab(restoredActive)
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
   }
 
   const handleGetProject = async () => {
@@ -58,10 +95,33 @@ const ProjectPage = () => {
 
   useEffect(() => {
     if (id) {
+      setOpenTab([])
+      setActiveTab(null)
       handleGetProject()
       loadTree()
     }
   }, [id])
+
+  useEffect(() => {
+    if (!id || restoredProjectRef.current !== id) return
+    try {
+      localStorage.setItem(`openTabs_${id}`, JSON.stringify(openTab.map((t) => t._id)))
+      if (activeTab?._id) {
+        localStorage.setItem(`activeTab_${id}`, activeTab._id)
+      } else {
+        localStorage.removeItem(`activeTab_${id}`)
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [openTab, activeTab, id])
+
+  useEffect(() => {
+    if (!activeTab) {
+      setShowPreview(false)
+      setIsPreviewFullScreen(false)
+    }
+  }, [activeTab])
 
   useEffect(() => {
     if (showPreview && id) {
@@ -86,13 +146,13 @@ const ProjectPage = () => {
         setIsPreviewFullScreen={setIsPreviewFullScreen}
       />
 
-      <div className='flex flex-1 overflow-hidden'>
+      <div className='relative flex min-h-0 flex-1 overflow-hidden'>
 
         {/* Activity Bar */}
         <div className='hidden md:block'>
           <ActivityBar
             showExplorer={showExplorer} setShowExplorer={setShowExplorer}
-            showBot={showBot} setShowBot={setShowBot}
+            showBot={showAiChat} setShowBot={setshowAiChat}
             showTerminal={showBottomPanel} setShowTerminal={setShowBottomPanel}
           />
         </div>
@@ -112,7 +172,7 @@ const ProjectPage = () => {
         </div>
 
         {/* Main Editor + Preview area */}
-        <div className={`${mobilePanel === 'editor' ? 'flex' : 'hidden'} relative flex flex-1 flex-col overflow-hidden border-x border-white/[0.05] md:flex`}>
+        <div className={`${mobilePanel === 'editor' ? 'flex' : 'hidden'} relative flex min-h-0 flex-1 flex-col overflow-hidden border-x border-white/[0.05] md:flex`}>
 
           {/* Top-right Controls: Editor/Preview toggle */}
           <div className='pointer-events-none absolute right-2 top-2 z-40 flex items-center gap-1.5 sm:right-4 sm:top-3 sm:gap-2'>
@@ -179,6 +239,34 @@ const ProjectPage = () => {
               document.body
             )}
 
+{/* ----------------Terminal panel (desktop)------------------- */}
+          <div className='hidden md:block'>
+            <AnimatePresence>
+              {showBottomPanel && (
+                <BottomPanel
+                  projectId={id}
+                  onClose={() => setShowBottomPanel(false)}
+                />
+              )}
+            </AnimatePresence>
+          </div>
+
+        </div>
+
+
+{/* ------------AI Chat--------------- */}
+<div className={`${mobilePanel == "chat" ? "flex" : "hidden"} w-full md:flex md:w-auto`} >
+
+<AnimatePresence initial={false} >
+{showAiChat && (
+  <Aichat projectId={id} onClose={() => setshowAiChat(false)} />
+) }
+</AnimatePresence>
+
+</div>
+
+        {/* Mobile Terminal Drawer (slides up from bottom, partial height) */}
+        <div className='pointer-events-auto absolute inset-x-0 bottom-0 z-30 max-h-[60vh] overflow-hidden shadow-2xl shadow-black/60 md:hidden'>
           <AnimatePresence>
             {showBottomPanel && (
               <BottomPanel
@@ -187,8 +275,65 @@ const ProjectPage = () => {
               />
             )}
           </AnimatePresence>
-
         </div>
+
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <div className='flex shrink-0 items-center justify-around border-t border-white/[0.06] bg-[#0f0f12] py-2 md:hidden'>
+
+        <button
+          type='button'
+          onClick={() => {
+            if (mobilePanel === "explorer" && showExplorer) {
+              setMobilePanel("editor")
+            } else {
+              setMobilePanel("explorer")
+              setShowExplorer(true)
+            }
+          }}
+          className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${mobilePanel === "explorer" && showExplorer ? "text-white" : "text-zinc-500"} `}
+        >
+          <Files size={16} />
+          Files
+        </button>
+
+        <button
+          type='button'
+          onClick={() => {
+            setMobilePanel("editor")
+          }}
+          className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${mobilePanel === "editor" ? "text-white" : "text-zinc-500"} `}
+        >
+          <Code2 size={16} />
+          Editor
+        </button>
+
+        <button
+          type='button'
+          onClick={() => {
+            if (mobilePanel === "chat" && showAiChat) {
+              setMobilePanel("editor")
+              setshowAiChat(false)
+            } else {
+              setMobilePanel("chat")
+              setshowAiChat(true)
+            }
+          }}
+          className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${mobilePanel === "chat" && showAiChat ? "text-white" : "text-zinc-500"} `}
+        >
+          <Bot size={16} />
+          AI Chat
+        </button>
+
+        <button
+          type='button'
+          onClick={() => setShowBottomPanel((v) => !v)}
+          className={`flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium transition-colors ${showBottomPanel ? "text-white" : "text-zinc-500"} `}
+        >
+          <TerminalSquare size={16} />
+          Terminal
+        </button>
       </div>
     </div>
   )

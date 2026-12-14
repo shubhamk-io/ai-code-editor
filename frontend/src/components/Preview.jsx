@@ -26,7 +26,7 @@ const Preview = ({ tree, openTab = [] }) => {
 
     walk(tree)
 
-    if (!html) {
+    if (openTab.length === 0 || !html) {
       return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -91,7 +91,7 @@ const Preview = ({ tree, openTab = [] }) => {
 
 
   return (
-    <div className='flex h-full w-full flex-col bg-white'>
+    <div className='flex min-h-0 flex-1 h-full w-full flex-col overflow-hidden bg-white'>
 
       <div className='flex h-10 shrink-0 items-center justify-between bg-[#111113] px-4'>
 
@@ -101,12 +101,13 @@ const Preview = ({ tree, openTab = [] }) => {
         </div>
       </div>
 
-      <div className='min-h-0 flex-1 bg-white'>
+      <div className='relative min-h-0 flex-1 overflow-auto bg-white'>
         <iframe
           title='project preview'
           srcDoc={srcDoc}
+          scrolling='yes'
           sandbox='allow-scripts allow-forms allow-modals'
-          className='h-full w-full border-0'
+          className='absolute inset-0 block h-full w-full border-0'
         />
       </div>
 
